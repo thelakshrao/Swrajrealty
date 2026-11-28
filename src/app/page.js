@@ -7,7 +7,7 @@ import Lenis from 'lenis';
 import { motion } from 'framer-motion';
 import { Cormorant_Garamond, Manrope } from 'next/font/google';
 
-import FeaturedResidences from '../components//FeaturedResidences';
+import FeaturedResidences from '../components/FeaturedResidences';
 import logo from '../images/logo.png';
 import i1 from '../images/01-building.png';
 import i2 from '../images/02-balcony.png';
@@ -62,8 +62,6 @@ const SCENES = [
 
 const DOOR = { left: 435, top: 232, width: 180, height: 428 };
 const SHADOW = '[text-shadow:0_2px_22px_rgba(0,0,0,.65)]';
-
-// Framer Motion: text animations. GSAP controls the scenes and the wrappers; Framer controls the text inside.
 const EASE = [0.22, 1, 0.36, 1];
 const box = {
     hide: { transition: { staggerChildren: 0.04, staggerDirection: -1 } },
@@ -100,13 +98,18 @@ export default function Page() {
 
     useEffect(() => {
         gsap.registerPlugin(ScrollTrigger);
+        ScrollTrigger.config({ ignoreMobileResize: true });
 
         const tour = root.current?.querySelector('#tour');
         const stage = tour?.querySelector('.stage');
         if (!tour || !stage) return;
 
-        const fit = () => stage.style.setProperty('--c', Math.max(window.innerWidth / W, window.innerHeight / H));
+        const fit = () => stage.style.setProperty('--c', Math.max(stage.clientWidth / W, stage.clientHeight / H));
         fit();
+        stage.setAttribute('data-ready', '1');
+        // Re-fit whenever the stage size changes (first layout, phone address bar, rotation)
+        const ro = new ResizeObserver(fit);
+        ro.observe(stage);
         window.addEventListener('resize', fit);
 
         const lenis = new Lenis({ duration: 1.3, smoothWheel: true });
@@ -180,6 +183,7 @@ export default function Page() {
         }, root);
 
         return () => {
+            ro.disconnect();
             window.removeEventListener('resize', fit);
             gsap.ticker.remove(tick);
             lenis.destroy();
@@ -192,7 +196,7 @@ export default function Page() {
     return (
         <main ref={root} className={`${sans.className} min-h-screen bg-[#0d1117]`}>
             <section id="tour" className="relative h-[1100vh]">
-                <div className="stage sticky top-0 h-screen w-full overflow-hidden bg-[#0d1117]">
+                <div className="stage sticky top-0 h-screen w-full overflow-hidden bg-[#0d1117] opacity-0 transition-opacity duration-700 data-[ready]:opacity-100 supports-[height:100lvh]:h-[100lvh]">
                     {IMGS.map((src, i) => (
                         <div
                             key={src}
